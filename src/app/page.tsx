@@ -1,65 +1,233 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Image from "next/image";
+import { useEffect, useMemo, useState } from "react";
+import confetti from "canvas-confetti";
+
+export default function Page() {
+  const [accepted, setAccepted] = useState(false);
+
+  // No button behavior
+  const [noScale, setNoScale] = useState(1);
+  const [noDisabled, setNoDisabled] = useState(false);
+  const [noLabel, setNoLabel] = useState("No");
+  const [noAttempts, setNoAttempts] = useState(0);
+
+  const teasingLabels = useMemo(
+    () => ["No", "Are you sure?", "Really?", "Pls 😭", "C’mon 🥺", "Ok fine…"],
+    []
+  );
+
+  // Decide which GIF to show
+  const currentGif = useMemo(() => {
+    if (accepted || noDisabled) return "/happy.gif";
+    if (noAttempts >= 2) return "/crying.gif";
+    if (noAttempts >= 1) return "/sad.gif";
+    return "/kissing.gif";
+  }, [accepted, noDisabled, noAttempts]);
+
+  function celebrate() {
+    confetti({
+      particleCount: 160,
+      spread: 85,
+      origin: { y: 0.7 },
+    });
+  }
+
+  function shrinkNoButton() {
+    if (noDisabled || accepted) return;
+
+    setNoAttempts((prev) => prev + 1);
+
+    const nextScale = noScale * 0.78;
+
+    if (nextScale < 0.35) {
+      setNoScale(0.3);
+      setNoLabel("…");
+      setNoDisabled(true);
+      return;
+    }
+
+    setNoScale(nextScale);
+
+    const progress = 1 - nextScale;
+    const idx = Math.min(
+      teasingLabels.length - 1,
+      Math.floor(progress * teasingLabels.length)
+    );
+    setNoLabel(teasingLabels[idx]);
+  }
+
+  useEffect(() => {
+    if (accepted) celebrate();
+  }, [accepted]);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main
+      style={{
+        minHeight: "100vh",
+        display: "grid",
+        placeItems: "center",
+        padding: 24,
+        background: "linear-gradient(180deg, #ffe4ef 0%, #fff 60%)",
+        color: "#000", // FORCE BLACK TEXT
+        fontFamily:
+          'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"',
+      }}
+    >
+      <div
+        style={{
+          width: "min(720px, 100%)",
+          background: "rgba(255,255,255,0.95)",
+          border: "1px solid rgba(0,0,0,0.08)",
+          borderRadius: 24,
+          boxShadow: "0 10px 30px rgba(0,0,0,0.1)",
+          padding: 24,
+          color: "#000",
+        }}
+      >
+        <div style={{ display: "grid", placeItems: "center", gap: 14 }}>
+          <Image
+            src={currentGif}
+            alt="Valentine gif"
+            width={320}
+            height={320}
+            priority
+            style={{ borderRadius: 18 }}
+          />
+
+          {!accepted ? (
+            <>
+              <h1 style={{ margin: 0, fontSize: 34, textAlign: "center", color: "#000" }}>
+                Joleen will you be my Valentine?
+              </h1>
+              <p style={{ margin: 0, opacity: 0.8, textAlign: "center", color: "#000" }}>
+                {noDisabled
+                  ? "No choice now 😇"
+                  : noAttempts === 0
+                  ? "(Be honest… but also choose wisely 😘)"
+                  : noAttempts === 1
+                  ? "That hurt 😔"
+                  : "PLEASEEE 😭"}
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 style={{ margin: 0, fontSize: 36, textAlign: "center", color: "#000" }}>
+                YAY!!! I love you my nugget! ❤️
+              </h1>
+              <p style={{ margin: 0, opacity: 0.8, textAlign: "center", color: "#000" }}>
+                (I knew you would say yes!)
+              </p>
+            </>
+          )}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+
+        {/* Buttons */}
+        {!accepted && (
+          <div
+            style={{
+              marginTop: 22,
+              height: 280,
+              position: "relative",
+              borderRadius: 18,
+              background: "rgba(255, 192, 203, 0.2)",
+              border: "1px dashed rgba(0,0,0,0.15)",
+              overflow: "hidden",
+            }}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            {/* YES button */}
+            <button
+              onClick={() => setAccepted(true)}
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: "42%",
+                transform: "translate(-50%, -50%)",
+                padding: "14px 22px",
+                borderRadius: 999,
+                border: "none",
+                cursor: "pointer",
+                fontSize: 18,
+                fontWeight: 700,
+                background: "#ff4d88",
+                color: "#fff",
+                boxShadow: "0 10px 20px rgba(255, 77, 136, 0.35)",
+              }}
+            >
+              Yes 
+            </button>
+
+            {/* NO button (click/tap only, shrinks) */}
+            <button
+              onClick={shrinkNoButton}
+              onTouchStart={shrinkNoButton}
+              disabled={noDisabled}
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: "64%",
+                transform: `translate(-50%, -50%) scale(${noScale})`,
+                padding: "12px 18px",
+                borderRadius: 999,
+                border: "1px solid rgba(0,0,0,0.25)",
+                background: "#fff",
+                cursor: noDisabled ? "not-allowed" : "pointer",
+                fontSize: 16,
+                fontWeight: 600,
+                color: "#000",
+                opacity: noDisabled ? 0 : 1,
+                transition: "transform 0.2s ease, opacity 0.25s ease",
+                userSelect: "none",
+                pointerEvents: noDisabled ? "none" : "auto",
+              }}
+            >
+              {noLabel}
+            </button>
+
+            <div
+              style={{
+                position: "absolute",
+                bottom: 12,
+                left: 12,
+                right: 12,
+                opacity: 0.75,
+                fontSize: 13,
+                textAlign: "center",
+                color: "#000",
+              }}
+            >
+              Click no for fun LOL
+            </div>
+          </div>
+        )}
+
+        {/* Replay */}
+        {accepted && (
+          <div style={{ display: "grid", placeItems: "center", marginTop: 18 }}>
+            <button
+              onClick={() => {
+                setAccepted(false);
+                setNoScale(1);
+                setNoDisabled(false);
+                setNoLabel("No");
+                setNoAttempts(0);
+              }}
+              style={{
+                padding: "10px 16px",
+                borderRadius: 999,
+                border: "1px solid rgba(0,0,0,0.25)",
+                background: "#fff",
+                cursor: "pointer",
+                fontWeight: 600,
+                color: "#000",
+              }}
+            >
+              Replay ↺
+            </button>
+          </div>
+        )}
+      </div>
+    </main>
   );
 }
